@@ -44,8 +44,12 @@ tmp=$(mktemp -d "$cache/video-work.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 sourceCommit=$(download "$releases/v$version/SOURCE_COMMIT")
 [[ "$sourceCommit" =~ ^[a-f0-9]{40}$ ]]
-git clone --quiet --depth=1 --single-branch --branch "v$version" \
-  https://github.com/block/buzz-app.git "$tmp/src"
+if [[ $(git rev-parse -q --verify "refs/tags/v$version^{commit}" || true) == "$sourceCommit" ]]; then
+  git clone --quiet --no-hardlinks --single-branch --branch "v$version" "$root" "$tmp/src"
+else
+  git -c http.lowSpeedLimit=1024 -c http.lowSpeedTime=120 clone --quiet --depth=1 \
+    --single-branch --branch "v$version" https://github.com/block/buzz-app.git "$tmp/src"
+fi
 [[ $(git -C "$tmp/src" rev-parse HEAD) == "$sourceCommit" ]] || {
   echo 'Release source does not match the upstream tag.' >&2
   exit 1
