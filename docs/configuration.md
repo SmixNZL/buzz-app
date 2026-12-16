@@ -22,6 +22,7 @@ token or other secret in one**. Open-source builds leave them all unset.
 
 | Input | What it sets |
 | --- | --- |
+| `BUZZ_VIDEO_HUDDLE` | Optional JSON object with `community`, `channelId` and `url` (see `.env.example`). The matching Team channel opens a video room in the default browser. Use the channel's ID and an HTTPS room address without credentials, query or fragment. The destination must enforce its own access controls. Existing voice calls keep their controls. Unset to keep all native Huddles. |
 | `BUZZ_DEFAULT_COMMUNITY_URL` | A `wss://` or `https://` relay origin selected once on a fresh install. Any saved choice, including Personal space, wins. It also picks a [packaged gateway](#packaged-gateway-descriptors). |
 | `BUZZ_EXTERNAL_MCP_COMMUNITIES` | Space-separated community origins where external MCP apps may connect. Empty disables external MCP everywhere. |
 | `BUZZ_AGENT_GATEWAY` | An [agent gateway](#agent-gateway) descriptor. |

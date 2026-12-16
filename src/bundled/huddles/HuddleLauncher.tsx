@@ -1,4 +1,6 @@
 import type { Agents } from "../../features/agents/service";
+import { createBrowserPlatform } from "../../features/browser/platform";
+import { parseVideoRoom } from "../../features/huddle/video-room";
 import { useAgentsSnapshot } from "../../features/agents/react";
 import { useAgentChoices } from "../../features/agents/use-choices";
 import { dmVoiceAgent } from "../../features/huddle/dm-agent";
@@ -11,6 +13,7 @@ import { useIncomingHuddle } from "../../features/huddle/use-incoming";
 import type { Huddles } from "../../features/huddle/service";
 import {
   HeadphonesIcon,
+  VideoCameraIcon,
   PhoneDisconnectIcon,
   CaretDownIcon,
   LinkIcon,
@@ -19,6 +22,7 @@ import {
 import { AlertDialog } from "../../shared/design-system/ui/AlertDialog";
 import { Button } from "../../shared/design-system/ui/Button";
 import { IconButton } from "../../shared/design-system/ui/IconButton";
+import { showHostToast } from "../../shared/design-system/ui/Toast";
 import {
   MenuRoot,
   MenuTrigger,
@@ -130,6 +134,40 @@ export function HuddleLauncher(props: Props) {
     return <ActiveHuddle key={call.id} {...props} callId={call.id} />;
   const joinable =
     !active && incoming && huddles.canJoin(context.scope, incoming.id);
+  const video = parseVideoRoom(import.meta.env.VITE_BUZZ_VIDEO_HUDDLE);
+  if (
+    video &&
+    !props.menu &&
+    !active &&
+    !joinable &&
+    video.channelId === context.channelId &&
+    video.origin === splitPartition(context.scope)?.communityOrigin &&
+    connection.scope === context.scope &&
+    connection.viewer === context.viewer &&
+    parent?.channelType === "stream" &&
+    !parent.huddle
+  ) {
+    return (
+      <IconButton
+        size="toolbar"
+        variant="ghost"
+        icon={<VideoCameraIcon size={16} aria-hidden="true" />}
+        aria-label="Start or join a video huddle"
+        title="Start or join a video huddle in your browser"
+        onClick={() => {
+          if (!available()) return;
+          void createBrowserPlatform()
+            .openExternal(video.url)
+            .catch(() => {
+              showHostToast(
+                "Couldn’t open the video room in your browser.",
+                "error",
+              );
+            });
+        }}
+      />
+    );
+  }
   const label =
     call.phase === "connecting"
       ? "Cancel Huddle connection"

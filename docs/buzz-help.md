@@ -646,6 +646,12 @@ if that desktop app is up and running.
 
 ## Huddles
 
+If a channel shows a camera instead of headphones, select **Start or join a
+video huddle** to open its meeting room in your browser. Choose your devices
+and join there. Everyone with the same configured build can use that button.
+Buzz leaves your microphone alone and does not ring other people for these
+calls. Existing Buzz audio calls still have their usual controls.
+
 Huddles need the desktop app. The headphone button in a channel or DM header
 starts or joins one. Codex agents have voice, and Goose agents can too. Your
 running agent joins when it's a member of the huddle: starting a huddle in its

@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { invoke } from "@tauri-apps/api/core";
 import { createRelaySession } from "../../features/relay/session";
 import type { RelayData } from "../../features/relay/service";
 import { createHuddles } from "../../features/huddle/service";
@@ -10,9 +11,18 @@ import { MenuRoot, MenuPopup } from "../../shared/design-system/ui/Menu";
 import { HuddleCapsule } from "./HuddleCapsule";
 import { HuddleLauncher, SoloHuddleMenu } from "./HuddleLauncher";
 
-afterEach(cleanup);
+vi.mock("@tauri-apps/api/core", async (original) => ({
+  ...(await original<typeof import("@tauri-apps/api/core")>()),
+  invoke: vi.fn(async () => {}),
+}));
 
-it("moves idle Solo huddles to the menu while preserving Team's header action", async () => {
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+function launcherFixture() {
   const store = createRelaySession(null);
   const channel = {
     id: "chat",
@@ -67,6 +77,49 @@ it("moves idle Solo huddles to the menu while preserving Team's header action", 
     showWindow: async () => {},
     available: () => true,
   };
+  return { store, channel, session, relay, huddles, start, context, props };
+}
+
+it("opens the configured channel's video room without starting a second audio call", async () => {
+  const { store, channel, huddles, start, props } = launcherFixture();
+  const url = "https://meet.example.org:8443/team";
+  const configure = (community: string, channelId: string) =>
+    vi.stubEnv(
+      "VITE_BUZZ_VIDEO_HUDDLE",
+      JSON.stringify({ community, channelId, url }),
+    );
+  try {
+    channel.channelType = "stream";
+    configure("https://example.com", "chat");
+    const view = render(<HuddleLauncher {...props} />);
+    const button = () => screen.getByRole("button", { name: /video huddle/i });
+    await userEvent.click(button());
+    expect(invoke).toHaveBeenCalledWith("plugin:opener|open_url", { url });
+    expect(start).not.toHaveBeenCalled();
+    vi.mocked(invoke).mockClear();
+    view.rerender(<HuddleLauncher {...props} available={() => false} />);
+    await userEvent.click(button());
+    expect(invoke).not.toHaveBeenCalled();
+    for (const [community, id] of [
+      ["https://example.org", "chat"],
+      ["https://example.com", "other"],
+    ] as const) {
+      configure(community, id);
+      view.rerender(<HuddleLauncher {...props} />);
+      expect(
+        screen.getByRole("button", { name: "Start or join a huddle" }),
+      ).toBeVisible();
+    }
+    view.unmount();
+  } finally {
+    await huddles.dispose();
+    store.dispose();
+  }
+});
+
+it("moves idle Solo huddles to the menu while preserving Team's header action", async () => {
+  const { store, channel, session, relay, huddles, start, context, props } =
+    launcherFixture();
   try {
     const view = render(<HuddleLauncher {...props} />);
     expect(screen.queryByRole("button", { name: "Start a huddle" })).toBeNull();

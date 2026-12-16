@@ -17,6 +17,7 @@ import { isBuiltInBuilderlab } from "./src/features/federated-identity/community
 import { selectGatewayDescriptor } from "./src/features/agents/gateway/descriptor.ts";
 import { parseInstallOnlyRecommendations } from "./src/plugins/managed-config.ts";
 import { parseRecommended } from "./src/features/agents/recommended.ts";
+import { parseVideoRoom } from "./src/features/huddle/video-room.ts";
 
 /** A value native builds also read: process first, then repository-root
  * .env.local, never Vite mode files; undefined when unset. */
@@ -121,6 +122,8 @@ export default defineConfig(async ({ command, mode }) => {
   parseInstallOnlyRecommendations(installOnlyRecommendations);
   const aliases = env.BUZZ_COMMUNITY_ALIASES ?? "";
   parseCommunityAliases(aliases);
+  const videoRoom = sharedBuildValue("BUZZ_VIDEO_HUDDLE") ?? "";
+  parseVideoRoom(videoRoom);
   const externalMcpCommunities = (env.BUZZ_EXTERNAL_MCP_COMMUNITIES ?? "")
     .split(/\s+/)
     .filter(Boolean)
@@ -255,6 +258,7 @@ export default defineConfig(async ({ command, mode }) => {
         command === "serve" && env.BUZZ_DEV_NOTIFICATIONS === "0" ? "1" : "0",
       ),
       "import.meta.env.VITE_BUZZ_COMMUNITY_ALIASES": JSON.stringify(aliases),
+      "import.meta.env.VITE_BUZZ_VIDEO_HUDDLE": JSON.stringify(videoRoom),
       "import.meta.env.VITE_BUZZ_EXTERNAL_MCP_COMMUNITIES": JSON.stringify(
         externalMcpCommunities,
       ),
